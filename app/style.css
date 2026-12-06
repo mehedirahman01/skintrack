@@ -1,0 +1,45 @@
+.block-container { max-width: 1150px; padding-top: 2.7rem; }
+h1, h2, h3 { letter-spacing: -0.035em; }
+[data-testid="stHeading"] h1 {
+    font-family: Georgia, serif;
+    font-weight: 500;
+    font-size: clamp(2.8rem, 7vw, 4.7rem);
+    line-height: 1;
+    color: #33452d;
+    letter-spacing: -0.065em;
+    margin-bottom: 0.3rem;
+}
+[data-testid="stVerticalBlockBorderWrapper"] > div,
+[data-testid="stForm"] {
+    border-color: #d7ddce;
+    border-radius: 0.95rem;
+}
+[data-testid="stText"] {
+    color: #293128;
+    font-family: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.trend-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid #e4e8dd;
+}
+.trend-tag {
+    flex-shrink: 0;
+    border-radius: 999px;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.78rem;
+    background: #e9ede3;
+    color: #435041;
+}
+.trend-tag.improved { background: #dbe8d5; color: #375634; }
+.trend-tag.worsened { background: #f3e5d7; color: #704628; }
+@media (max-width: 620px) {
+    .block-container { padding-top: 1.8rem; }
+    [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+    [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { flex: 1 1 100%; min-width: 0; }
+}

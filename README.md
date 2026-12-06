@@ -12,7 +12,7 @@ each skin concern changes, and the app explains the changes in plain words.
 | Raw zone (S3 API) | SeaweedFS | S3 API http://localhost:8333, file browser http://localhost:8888 |
 | Warehouse | Postgres 16 (schemas `raw`, `staging`, `marts`) | localhost:5433 |
 | Transformations | dbt (day 4) | |
-| App | Streamlit (day 6) | |
+| App | Streamlit | http://127.0.0.1:8501 |
 
 MinIO was the original choice for the raw zone, but the project was archived in 2026
 and no longer publishes Docker images. SeaweedFS speaks the same S3 API, so the
@@ -286,6 +286,40 @@ record its confirmed ID on that reservation and change the state to
 summary reservation also requires review before regeneration. These
 reservations prevent automatic retries from sending the same paid work
 again after an ambiguous failure.
+
+## Day 6 dashboard
+
+With PostgreSQL running, apply the Day 3 and Day 5 migrations and build the
+Day 4 warehouse. Then launch Streamlit from the repository root:
+
+```bash
+.venv/bin/python -m pip install -r app/requirements.txt
+.venv/bin/python -m streamlit run app/streamlit_app.py
+```
+
+Open [SkinTrack on localhost](http://127.0.0.1:8501). The app shows saved
+observations and trends in words, lets you add products and log morning and
+evening use, and saves profile corrections for the next dbt build. It reads
+ingredient evidence and same-session notes from the warehouse. For a product's
+ingredient list, use the [Day 3 lookup](#look-up-ingredients-by-barcode) or
+[manual entry](#save-ingredients-from-a-label).
+
+Use **Queue a selfie** on the overview to save a photo to the local inbox.
+The dashboard makes no Claude calls. Photo scoring and text summaries are
+handled by the nightly DAG when its paid steps are enabled.
+
+To open the dashboard with a fictional Day 4 database you already built, apply
+the Day 5 migration to that database and set `POSTGRES_DB` for the app:
+
+```bash
+docker compose exec -T postgres psql -U skintrack -d skintrack_day4_demo \
+  -v ON_ERROR_STOP=1 < sql/migrations/004_nightly_pipeline.sql
+POSTGRES_DB=skintrack_day4_demo .venv/bin/python -m streamlit run app/streamlit_app.py
+```
+
+The app labels the database as a demo and disables selfie uploads there.
+If the demo has no generated summary, the overview shows the saved
+observations in words.
 
 ## Layout
 

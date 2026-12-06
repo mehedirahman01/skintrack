@@ -2,7 +2,6 @@
 
 import argparse
 import os
-import re
 from datetime import date
 from pathlib import Path
 
@@ -13,40 +12,7 @@ from dotenv import load_dotenv
 
 from ingredient_sources import save_fallback
 from lookup_ingredients import connect_database, lookup_ingredients
-
-
-def add_product(connection, args):
-    if args.barcode and not re.fullmatch(r"[0-9]+", args.barcode):
-        raise ValueError("A barcode must contain only digits")
-    # Require a brand so the existing (name, brand) constraint makes retries safe.
-    connection.execute(
-        """
-        INSERT INTO raw.products (brand, name, barcode)
-        VALUES (%s, %s, %s)
-        ON CONFLICT (name, brand) DO NOTHING
-        """,
-        (args.brand, args.name, args.barcode),
-    )
-    product_id, saved_barcode = connection.execute(
-        "SELECT product_id, barcode FROM raw.products WHERE name = %s AND brand = %s",
-        (args.name, args.brand),
-    ).fetchone()
-    if args.barcode and saved_barcode != args.barcode:
-        raise ValueError(f"Product {product_id} already exists with a different or missing barcode")
-    return product_id, saved_barcode
-
-
-def log_routine(connection, args):
-    products = list(dict.fromkeys(args.product_ids))
-    inserted = connection.execute(
-        """
-        INSERT INTO raw.routine_logs (log_date, time_of_day, product_id)
-        SELECT %s, %s, product_id FROM unnest(%s::integer[]) AS ids(product_id)
-        ON CONFLICT (log_date, time_of_day, product_id) DO NOTHING
-        """,
-        (args.date, args.session, products),
-    )
-    return f"{args.date} {args.session}: {inserted.rowcount} new entries, {len(products)} requested."
+from routine_storage import add_product, log_routine
 
 
 def show_routine(connection, args):
@@ -131,7 +97,7 @@ def main():
     try:
         if args.command == "add":
             with connect_database() as connection:
-                product_id, barcode = add_product(connection, args)
+                product_id, barcode = add_product(connection, args.brand, args.name, args.barcode)
             print(f"Product ID: {product_id}", flush=True)
             with connect_database() as connection:
                 if barcode and not connection.execute(
@@ -144,7 +110,7 @@ def main():
 
         with connect_database() as connection:
             if args.command == "log":
-                result = log_routine(connection, args)
+                result = log_routine(connection, args.date, args.session, args.product_ids)
             elif args.command == "show":
                 result = show_routine(connection, args)
             elif args.command == "check":
