@@ -42,6 +42,49 @@ Stop with `docker compose down`. Add `-v` to also delete all data and start fres
 
 ## Try the routine log
 
+### Day 3 command line
+
+With PostgreSQL running, install `requirements-dev.txt` in the project virtual
+environment and apply these migrations once per database:
+
+```bash
+docker compose exec -T postgres psql -U skintrack -d skintrack -v ON_ERROR_STOP=1 \
+  < sql/migrations/002_product_ingredient_terms.sql
+docker compose exec -T postgres psql -U skintrack -d skintrack -v ON_ERROR_STOP=1 \
+  < sql/migrations/003_comedogenicity_evidence.sql
+```
+
+Add a product by brand and name. Include `--barcode` if you know it. When a
+barcode is supplied, the command tries Open Beauty Facts if no saved list is
+available. Use the printed product ID in the other commands:
+
+```bash
+python scripts/routine.py add 'SkinTrack Demo' 'Gentle Cleanser' --sensitivity Glycerol
+python scripts/routine.py log am 1
+python scripts/routine.py show
+python scripts/routine.py check 1 --sensitivity Glycerol
+```
+
+`log` accepts multiple product IDs and an optional `--date YYYY-MM-DD`.
+`--sensitivity` can be repeated to check more terms. Checks also flag two
+ingredients with published rabbit-ear assay evidence. They report the source
+without assigning a pore-clogging score to a finished product.
+
+When catalog search misses, you can explicitly request either Claude fallback:
+
+```bash
+python scripts/routine.py ingredients 1 --web
+python scripts/routine.py ingredients 1 --label /path/to/product-label.jpg
+```
+
+Both can incur API charges. The web option reuses a saved list if present and
+stores a source link for new results. The label option requires SeaweedFS and
+its bucket to be running. Use a photo that shows only the product label. The
+photo is sent to Claude for transcription and stored in the local raw bucket.
+Review the returned list against the package, then use `check` to see matches.
+
+### Run the SQL demo
+
 With PostgreSQL running, run this from the repository root:
 
 ```bash
@@ -104,6 +147,45 @@ python scripts/lookup_ingredients.py --search "Dove Original"
 Search shows up to ten catalog candidates without saving anything. Compare the
 brand, product name and size with your package before using a candidate's barcode
 in the product insert above. If you can't confirm a match, use manual label entry.
+
+### Check a reported ingredient sensitivity
+
+Run the ingredient terms migration once per database before using either ingredient check:
+
+```bash
+docker compose exec -T postgres psql -U skintrack -d skintrack -v ON_ERROR_STOP=1 \
+  < sql/migrations/002_product_ingredient_terms.sql
+```
+
+Replace the example ID and ingredient with the product and term you want to check:
+
+```bash
+docker compose exec -T postgres psql -U skintrack -d skintrack -v ON_ERROR_STOP=1 \
+  -v product_id=1 -v sensitivity='Glycerol' < sql/check_sensitivity.sql
+```
+
+For the demo label `Aqua, Glycerin`, this reports `Glycerin` as the matched term
+and includes the saved lookup ID and source. The check prefers a manual list, followed by a label transcription, barcode
+lookup, and web result. It uses the newest successful list within each source.
+It compares whole comma- or semicolon-separated terms with a small alias list.
+A missing match means the rule found no matching term in the saved text. Use the
+package label to verify the formulation. The check does not save the sensitivity.
+
+### Check an ingredient pair in a routine
+
+Choose a date with a routine entry and specify `am` or `pm`:
+
+```bash
+docker compose exec -T postgres psql -U skintrack -d skintrack -v ON_ERROR_STOP=1 \
+  -v log_date="$(date +%F)" -v time_of_day=am \
+  -v first_ingredient=water -v second_ingredient=glycerol < sql/check_routine_pair.sql
+```
+
+The result shows whether the two terms appear in that session and identifies the
+products and saved lookup IDs that matched. If some logged products lack ingredient
+lists, the check reports the gap when it cannot find the pair. Water and glycerol
+are examples for testing the query. A match means the ingredients were found in
+the same session. Compatibility rules are a separate step.
 
 ## Layout
 

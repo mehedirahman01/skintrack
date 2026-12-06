@@ -141,18 +141,22 @@ def main() -> None:
 
     load_dotenv(Path(__file__).resolve().parents[1] / ".env")
     try:
-        with psycopg.connect(
-            host="127.0.0.1",
-            port=5433,
-            dbname=os.environ["POSTGRES_DB"],
-            user=os.environ["POSTGRES_USER"],
-            password=os.environ["POSTGRES_PASSWORD"],
-            connect_timeout=5,
-        ) as connection:
+        with connect_database() as connection:
             result = lookup_ingredients(connection, args.product_id)
     except (KeyError, OSError, ValueError, psycopg.Error) as exc:
         parser.exit(1, f"Lookup failed: {exc}\n")
     print(result)
+
+
+def connect_database():
+    return psycopg.connect(
+        host="127.0.0.1",
+        port=5433,
+        dbname=os.environ["POSTGRES_DB"],
+        user=os.environ["POSTGRES_USER"],
+        password=os.environ["POSTGRES_PASSWORD"],
+        connect_timeout=5,
+    )
 
 
 if __name__ == "__main__":

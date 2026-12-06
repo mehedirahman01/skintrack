@@ -7,3 +7,4 @@ pillow
 pillow-heif      # opens iPhone HEIC photos
 python-dotenv    # reads .env into the environment
 psycopg[binary]  # connects local scripts to PostgreSQL
+boto3           # stores submitted product-label photos in SeaweedFS
