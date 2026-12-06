@@ -1,0 +1,6 @@
+**
+!airflow/
+!airflow/Dockerfile
+!airflow/requirements.txt
+!dbt/
+!dbt/requirements.txt

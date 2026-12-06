@@ -2,4 +2,3 @@
 anthropic        # day 2: skin analysis with Claude
 pillow           # day 2: photo checks and resizing
 pillow-heif      # day 2: open iPhone HEIC photos
-# dbt-postgres   # day 4: transformations (uncomment then)

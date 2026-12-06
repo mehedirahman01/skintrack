@@ -2,7 +2,9 @@
 # Start everything with:  docker compose up -d --build
 
 x-airflow-common: &airflow-common
-  build: ./airflow
+  build:
+    context: .
+    dockerfile: airflow/Dockerfile
   image: skintrack-airflow:latest
   user: "${AIRFLOW_UID:-50000}:0"
   environment: &airflow-env
@@ -20,8 +22,16 @@ x-airflow-common: &airflow-common
     S3_BUCKET: ${S3_BUCKET}
     SKIN_MODEL: ${SKIN_MODEL:-claude-opus-5-5}
     ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    SKINTRACK_ENABLE_AI: ${SKINTRACK_ENABLE_AI:-false}
+    SKIN_SUMMARY_MODEL: ${SKIN_SUMMARY_MODEL:-claude-sonnet-5-5}
+    DBT_POSTGRES_HOST: postgres
+    DBT_POSTGRES_PORT: "5432"
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_DB: ${POSTGRES_DB}
+    DBT_ENV_SECRET_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
   volumes:
     - ./dags:/opt/airflow/dags
+    - ./dbt:/opt/airflow/skintrack-dbt:ro
     # Inbox: drop selfies in data/photos on your Mac; the pipeline reads them (read-only).
     - ./data/photos:/opt/airflow/inbox:ro
     - airflow-logs:/opt/airflow/logs

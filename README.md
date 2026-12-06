@@ -242,6 +242,51 @@ docker compose exec -T postgres psql -U skintrack -d skintrack_day4_demo \
   -c 'SELECT product_name, condition, used_days, comparison_days, association_rank FROM marts.culprit_ranking;'
 ```
 
+## Day 5 nightly pipeline
+
+The existing `analyze_photos` DAG runs at **03:15 Europe/Berlin**. It ingests
+new photos, imports completed Claude batches, submits up to 25 pending
+photos if no batch is active, runs `dbt build`, and saves a short text
+summary of the latest dbt snapshot. Requests are matched back to photos by
+ID. A batch that is still processing is checked on the next run. dbt and
+the summary use results already imported, so new findings may appear on
+a later night. A valid result for the same model and prompt is reused.
+
+Apply the Day 4 ingredient-terms migration first, then apply the nightly
+migration and rebuild the Airflow image:
+
+```bash
+docker compose exec -T postgres psql -U skintrack -d skintrack -v ON_ERROR_STOP=1 \
+  < sql/migrations/004_nightly_pipeline.sql
+docker compose build airflow-scheduler
+```
+
+Paid tasks are disabled unless `SKINTRACK_ENABLE_AI=true` is set in `.env`.
+With the default setting, a run can ingest photos locally and build dbt
+without making Claude calls. When you choose to enable the paid steps,
+recreate the Airflow services with `docker compose up -d`, then use the
+Airflow UI to unpause the DAG or trigger a run. Photo batches send the
+prepared JPEG to Claude. The summary step sends selected dbt findings and
+trends without selfies or numerical severity scores. It reuses the saved
+text when that input, the prompt version, and the summary model are unchanged.
+
+To inspect progress without rerunning anything:
+
+```bash
+docker compose exec -T postgres psql -U skintrack -d skintrack \
+  -c 'SELECT batch_key, remote_id, state, created_at FROM pipeline.photo_batches ORDER BY created_at DESC LIMIT 10;' \
+  -c 'SELECT observed_on, generated_at, summary FROM marts.generated_skin_summaries WHERE summary IS NOT NULL ORDER BY observed_on DESC, generated_at DESC LIMIT 1;'
+```
+
+If a batch stays in `submitting`, check the Airflow task log and the
+provider's batch history before retrying. If the provider accepted it,
+record its confirmed ID on that reservation and change the state to
+`submitted` so the next run can import it. Mark the reservation
+`rejected` only if you confirmed no batch was accepted. An unfinished
+summary reservation also requires review before regeneration. These
+reservations prevent automatic retries from sending the same paid work
+again after an ambiguous failure.
+
 ## Layout
 
 ```

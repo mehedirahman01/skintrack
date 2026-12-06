@@ -206,12 +206,9 @@ def _normalise(data: dict) -> tuple[dict, list[str]]:
     return cleaned, problems
 
 
-def analyze_photo(jpeg_bytes: bytes, model: str = "claude-opus-5-5",
-                  effort: str = "medium", client: anthropic.Anthropic | None = None) -> AnalysisResult:
-    """Send one photo to Claude and return its structured analysis."""
-    client = client or anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
-
-    request = dict(
+def photo_request(jpeg_bytes: bytes, model: str, effort: str = "medium") -> dict:
+    """Build the same scoring request for synchronous and batch inference."""
+    return dict(
         model=model,
         max_tokens=16000,
         # The long, unchanging instructions go in the system prompt and are cached,
@@ -234,6 +231,13 @@ def analyze_photo(jpeg_bytes: bytes, model: str = "claude-opus-5-5",
         },
     )
 
+
+def analyze_photo(jpeg_bytes: bytes, model: str = "claude-opus-5-5",
+                  effort: str = "medium", client: anthropic.Anthropic | None = None) -> AnalysisResult:
+    """Send one photo to Claude and return its structured analysis."""
+    client = client or anthropic.Anthropic()
+    request = photo_request(jpeg_bytes, model, effort)
+
     try:
         if model in FALLBACK_MODELS:
             # If this model declines, the API retries on a suitable fallback model in the same call.
@@ -244,13 +248,20 @@ def analyze_photo(jpeg_bytes: bytes, model: str = "claude-opus-5-5",
     except anthropic.APIError as e:
         return AnalysisResult(model, PROMPT_VERSION, None, False, f"{type(e).__name__}: {e}", 0, 0, 0.0)
 
+    return parse_photo_response(response, model)
+
+
+def parse_photo_response(response, model: str, prompt_version: str = PROMPT_VERSION,
+                         batch: bool = False) -> AnalysisResult:
     usage = response.usage
     cost = estimate_cost(model, usage)
+    if batch:
+        cost = round(cost / 2, 6)
     tokens_in = (usage.input_tokens + (getattr(usage, "cache_read_input_tokens", 0) or 0)
                  + (getattr(usage, "cache_creation_input_tokens", 0) or 0))
 
     def failed(reason: str) -> AnalysisResult:
-        return AnalysisResult(model, PROMPT_VERSION, None, False, reason,
+        return AnalysisResult(model, prompt_version, None, False, reason,
                               tokens_in, usage.output_tokens, cost)
 
     if response.stop_reason == "refusal":
@@ -267,5 +278,5 @@ def analyze_photo(jpeg_bytes: bytes, model: str = "claude-opus-5-5",
         return failed(f"answer was not valid JSON: {e}")
 
     cleaned, problems = _normalise(data)
-    return AnalysisResult(model, PROMPT_VERSION, cleaned, not problems,
+    return AnalysisResult(model, prompt_version, cleaned, not problems,
                           "; ".join(problems) or None, tokens_in, usage.output_tokens, cost)
