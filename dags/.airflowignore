@@ -1,0 +1,2 @@
+# Shared code, not DAG files: tell Airflow not to parse these as pipelines.
+skintrack/

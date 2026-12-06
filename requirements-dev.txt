@@ -1,0 +1,8 @@
+# Packages for running SkinTrack scripts on your Mac (outside Docker).
+#   python3 -m venv .venv
+#   source .venv/bin/activate
+#   pip install -r requirements-dev.txt
+anthropic
+pillow
+pillow-heif      # opens iPhone HEIC photos
+python-dotenv    # reads .env into the environment

@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS raw.photos (
                  CHECK (angle IN ('front', 'left', 'right')),
     object_key   TEXT        NOT NULL UNIQUE,  -- e.g. photos/date=2026-12-06/<photo_id>.jpg
     file_bytes   INTEGER,
+    sha256       TEXT UNIQUE,                  -- fingerprint of the file: same photo = same hash
+    original_filename TEXT,
     uploaded_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -23,6 +25,9 @@ CREATE TABLE IF NOT EXISTS raw.photo_analyses (
     response        JSONB,                     -- {"texture": {"score": 3, "note": "..."}, ...}
     is_valid        BOOLEAN     NOT NULL,      -- did the answer match the fixed format?
     error           TEXT,                      -- why not, if it didn't
+    input_tokens    INTEGER,
+    output_tokens   INTEGER,
+    cost_usd        NUMERIC(10, 6),
     analysed_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

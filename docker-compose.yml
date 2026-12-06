@@ -18,9 +18,12 @@ x-airflow-common: &airflow-common
     AIRFLOW_CONN_SKINTRACK_DB: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     AIRFLOW_CONN_RAW_STORAGE: '{"conn_type": "aws", "login": "${S3_ACCESS_KEY}", "password": "${S3_SECRET_KEY}", "extra": {"endpoint_url": "http://storage:8333", "region_name": "us-east-1"}}'
     S3_BUCKET: ${S3_BUCKET}
+    SKIN_MODEL: ${SKIN_MODEL:-claude-opus-5-5}
     ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   volumes:
     - ./dags:/opt/airflow/dags
+    # Inbox: drop selfies in data/photos on your Mac; the pipeline reads them (read-only).
+    - ./data/photos:/opt/airflow/inbox:ro
     - airflow-logs:/opt/airflow/logs
   depends_on: &airflow-depends
     postgres:
