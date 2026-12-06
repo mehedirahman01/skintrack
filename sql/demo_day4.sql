@@ -9,6 +9,17 @@ BEGIN
 END
 $$;
 
+-- A previous complete load can be reused without duplicating raw rows.
+SELECT pg_advisory_xact_lock(hashtext('skintrack.synthetic_fixture')::bigint);
+SELECT EXISTS (
+    SELECT 1 FROM raw.photos WHERE photo_id = md5('day4-demo-0')::uuid
+) AS fixture_loaded \gset
+\if :fixture_loaded
+    \echo Reusing the saved synthetic history.
+    ROLLBACK;
+    \quit
+\endif
+
 INSERT INTO raw.products (brand, name)
 VALUES ('Day 4 Demo', 'Daily Cleanser'), ('Day 4 Demo', 'Demo Serum'),
        ('Day 4 Demo', 'Example BPO'), ('Day 4 Demo', 'Example Retinoid');
