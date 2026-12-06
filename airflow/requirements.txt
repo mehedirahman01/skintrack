@@ -1,0 +1,5 @@
+# The Airflow image already includes the Postgres and Amazon (S3) providers.
+# Uncomment these as you reach each day:
+# anthropic        # day 2: skin scoring
+# pillow           # day 2: photo quality check
+# dbt-postgres     # day 4: transformations
