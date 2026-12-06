@@ -1,0 +1,17 @@
+name: skintrack
+version: '1.0.0'
+config-version: 2
+profile: skintrack
+
+models:
+  skintrack:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  skintrack:
+    +schema: reference

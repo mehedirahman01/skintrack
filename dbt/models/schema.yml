@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: stg_photo_analyses
+    description: Latest usable analysis per photo for one model and prompt version.
+    columns:
+      - name: photo_id
+        data_tests: [not_null, unique]
+  - name: stg_concern_scores
+    description: One valid analysis finding per photo and concern.
+    columns:
+      - name: photo_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_photo_analyses')
+                field: photo_id
+      - name: condition
+        data_tests: [not_null]
+      - name: score
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3, 4, 5]
+                quote: false
+  - name: stg_product_ingredients
+    description: Standardized ingredients from the preferred recorded list for each product.
+    columns:
+      - name: ingredient_name
+        data_tests: [not_null]
+      - name: lookup_id
+        data_tests: [not_null]
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: source('raw', 'products')
+                field: product_id
+  - name: daily_skin_state
+    description: Daily mean concern score at a consistent camera angle.
+    columns:
+      - name: observed_on
+        data_tests: [not_null]
+  - name: concern_changes
+    description: Two consecutive seven-day windows for the same concern and camera angle.
+    columns:
+      - name: direction
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [improved, worsened, steady, insufficient_data]
+  - name: skin_profile_history
+    description: Profile trait history with inclusive start and exclusive end timestamps.
+    columns:
+      - name: trait_source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [ai_baseline, user_stated, learned]
+  - name: product_warnings
+    description: Stored ingredients that match a reported sensitivity or starter evidence.
+  - name: routine_conflicts
+    description: Evidence-linked formulation review prompts for products used in one session.
+    columns:
+      - name: source_url
+        data_tests: [not_null]
+  - name: culprit_ranking
+    description: Observational ranking by next-day change on days with and without a logged product.
+  - name: skin_summary
+    description: Latest day and evidence for the Day 5 summary generator.
+    columns:
+      - name: observed_on
+        data_tests: [not_null, unique]

@@ -187,6 +187,61 @@ lists, the check reports the gap when it cannot find the pair. Water and glycero
 are examples for testing the query. A match means the ingredients were found in
 the same session. Compatibility rules are a separate step.
 
+## Day 4 warehouse
+
+dbt runs the SQL transformations in PostgreSQL. `dbt build` loads the CSV
+reference tables, builds the staging views and marts, then runs their data
+tests. No image inference runs during a build.
+
+With PostgreSQL running, apply the Day 3 ingredient terms migration above if
+it hasn't been applied. From the repository root, use a Python 3.12 environment:
+
+```bash
+python3.12 -m venv .venv/dbt
+.venv/dbt/bin/pip install -r dbt/requirements.txt
+.venv/dbt/bin/dotenv run --no-override -- sh -c '
+  export DBT_ENV_SECRET_POSTGRES_PASSWORD="$POSTGRES_PASSWORD"
+  exec .venv/dbt/bin/dbt build --project-dir dbt --profiles-dir dbt
+'
+```
+
+The staging models use the most recently successful usable model and prompt
+version as one comparable series. The trend marts compare the same camera
+angle across two seven-day windows, requiring at least two observed days
+per window. The profile uses a five-day baseline within the first seven
+days, then a rolling 30-day estimate. User corrections take priority.
+Add sensitivities as a `sensitivities` array in a user profile event.
+
+The product ranking compares next-day score changes on days a product was
+logged against other logged days, with at least three observations per group.
+It reports associations. Products used together and other changes can affect
+the same scores. The starter evidence seeds cover only the included rules.
+`marts.skin_summary` is the input for Day 5 text generation and leaves
+numerical severity scores in the underlying marts.
+
+### Run the synthetic warehouse demo
+
+The fixture creates 60 days of invented observations and routine logs,
+including a planted product association. It deliberately has no image
+files. Use a fresh demo database that Airflow does not target:
+
+```bash
+docker compose exec -T postgres createdb -U skintrack skintrack_day4_demo
+for file in sql/init/02_schemas.sql sql/init/03_raw_tables.sql \
+  sql/migrations/002_product_ingredient_terms.sql sql/demo_day4.sql; do
+  docker compose exec -T postgres psql -U skintrack -d skintrack_day4_demo \
+    -v ON_ERROR_STOP=1 < "$file" || break
+done
+```
+
+Run the build command above with `POSTGRES_DB=skintrack_day4_demo` set
+before `.venv/dbt/bin/dotenv`. Then inspect the ranking:
+
+```bash
+docker compose exec -T postgres psql -U skintrack -d skintrack_day4_demo \
+  -c 'SELECT product_name, condition, used_days, comparison_days, association_rank FROM marts.culprit_ranking;'
+```
+
 ## Layout
 
 ```

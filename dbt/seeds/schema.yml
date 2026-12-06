@@ -1,0 +1,23 @@
+version: 2
+
+seeds:
+  - name: ingredient_aliases
+    columns:
+      - name: alias
+        data_tests: [not_null, unique]
+      - name: ingredient_name
+        data_tests: [not_null]
+  - name: ingredient_ratings
+    columns:
+      - name: ingredient_name
+        data_tests: [not_null, unique]
+      - name: source_url
+        data_tests: [not_null]
+  - name: ingredient_conflicts
+    columns:
+      - name: source_url
+        data_tests: [not_null]
+  - name: concern_ingredients
+    columns:
+      - name: source_url
+        data_tests: [not_null]

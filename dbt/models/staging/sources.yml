@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: raw
+    tables:
+      - name: photos
+      - name: photo_analyses
+      - name: skin_profile_events
+      - name: products
+      - name: routine_logs
+  - name: day3
+    schema: staging
+    tables:
+      - name: product_ingredient_terms

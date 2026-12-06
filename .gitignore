@@ -21,3 +21,5 @@ dbt/logs/
 
 # AI analysis results (they describe your face)
 data/analyses/
+
+dbt/.user.yml

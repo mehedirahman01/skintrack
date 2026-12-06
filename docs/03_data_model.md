@@ -46,22 +46,27 @@ How SkinTrack stores its data, layer by layer. Built from the requirements in
 
 | Table | Columns (main ones) | Why |
 | --- | --- | --- |
-| `ingredient_reference` | name, aliases, category (retinoid, AHA, BHA, vitamin C, oil, ...), comedogenic rating 0 to 5 | Turns messy names ("L-Ascorbic Acid", "Ascorbic Acid") into one ingredient, and double-checks the AI on pore-clogging. |
-| `ingredient_clash_rules` | category A, category B, same routine or same day, severity, advice | "Retinoid + AHA in the same evening: may irritate, use on different nights." |
+| `ingredient_aliases` | alternate name, standard name | Matches recorded label terms to one name. |
+| `ingredient_ratings` | ingredient, evidence level, note, source | Records the available comedogenicity evidence. |
+| `ingredient_conflicts` | ingredient pair, session scope, note, source | Flags formulation-dependent pairs for review. |
+| `concern_ingredients` | concern, ingredient, note, source | Supplies evidence-linked candidates for review. |
 
-## Staging and marts (dbt, day 4): what they'll answer
+## Staging and marts
 
-| Model | Answers |
+| Model | What it holds |
 | --- | --- |
-| `staging.stg_photo_scores` | One clean row per photo and concern (texture, pores, clogged pores, ...), valid answers only. |
-| `staging.stg_product_ingredients` | One row per product and ingredient, names matched to the reference table. |
-| `marts.dim_skin_profile` | My profile over time, one row per version (Type 2). |
-| `marts.concern_trends` | Weekly average per concern: is it getting better? |
-| `marts.routine_conflicts` | Clashing products in the same routine, per day. |
-| `marts.product_flags` | Pore-clogging ingredients in each product, with ratings. |
-| `marts.ingredient_effects` | My scores with vs without each ingredient: my personal avoid list. |
+| `staging.stg_photo_analyses` | One latest usable result per photo within the active model and prompt version. |
+| `staging.stg_concern_scores` | One row per photo and scored concern. |
+| `staging.stg_product_ingredients` | One row per product and standardised ingredient, with lookup lineage. |
+| `marts.skin_profile_history` | One profile trait version per interval, including its source and exclusive end timestamp. |
+| `marts.daily_skin_state` | Daily scores by concern and camera angle. |
+| `marts.concern_changes` | Same-angle concern comparisons across adjacent seven-day windows. |
+| `marts.product_warnings` | Label terms matching user sensitivities or the starter evidence seeds. |
+| `marts.routine_conflicts` | Formulation review prompts for separate products logged in the same session. |
+| `marts.culprit_ranking` | Product associations with next-day concern changes, with sample counts. |
+| `marts.skin_summary` | Latest visible concerns, trends and evidence for the summary generator. |
 
-## Not decided yet
-
-- The exact fields in the AI's answer (`response`), which depend on my usual ChatGPT prompt.
-  The table already works for any structure; only the prompt and the dbt unpacking will change.
+The scorer stores `photo_usable`, `skin_type_estimate` and a `findings` array
+in the raw JSON response. A user profile event can set an individual trait
+such as `skin_type` or a `sensitivities` array. The profile model preserves
+each trait's provenance and keeps user corrections in effect.

@@ -1,0 +1,12 @@
+skintrack:
+  target: local
+  outputs:
+    local:
+      type: postgres
+      host: "{{ env_var('DBT_POSTGRES_HOST', '127.0.0.1') }}"
+      port: "{{ env_var('DBT_POSTGRES_PORT', '5433') | int }}"
+      user: "{{ env_var('POSTGRES_USER') }}"
+      password: "{{ env_var('DBT_ENV_SECRET_POSTGRES_PASSWORD') }}"
+      dbname: "{{ env_var('POSTGRES_DB') }}"
+      schema: staging
+      threads: 2
