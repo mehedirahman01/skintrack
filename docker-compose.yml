@@ -39,7 +39,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "5433:5432"   # 5433 on your machine, so it won't clash with a local Postgres
+      - "127.0.0.1:5433:5432"   # 5433 on your machine, so it won't clash with a local Postgres
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./sql/init:/docker-entrypoint-initdb.d:ro   # runs only on the first start
@@ -61,8 +61,8 @@ services:
         "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" > /tmp/s3.json &&
         exec weed server -dir=/data -ip=storage -ip.bind=0.0.0.0 -s3 -s3.config=/tmp/s3.json
     ports:
-      - "8333:8333"   # S3 API
-      - "8888:8888"   # file browser
+      - "127.0.0.1:8333:8333"   # S3 API
+      - "127.0.0.1:8888:8888"   # file browser
     volumes:
       - storage-data:/data
 
@@ -91,7 +91,7 @@ services:
     <<: *airflow-common
     command: api-server
     ports:
-      - "8080:8080"   # Airflow UI
+      - "127.0.0.1:8080:8080"   # Airflow UI
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/version"]
       interval: 10s

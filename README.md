@@ -40,6 +40,71 @@ The JSON file it wrote shows up at http://localhost:8888/buckets/skintrack-raw/h
 Stop with `docker compose down`. Add `-v` to also delete all data and start fresh
 (the SQL in `sql/init` only runs on a fresh database).
 
+## Try the routine log
+
+With PostgreSQL running, run this from the repository root:
+
+```bash
+docker compose exec -T postgres psql -U skintrack -d skintrack -v ON_ERROR_STOP=1 \
+  < sql/demo_routine.sql
+```
+
+This adds a fictional `SkinTrack Demo` cleanser, records an `am` use for today's
+database date, and shows the joined product name, date, and time of day. Running
+it again on the same day reuses the product and routine entry. The example uses
+only PostgreSQL and makes no API calls.
+
+### Save ingredients from a label
+
+Find the ID of an existing product:
+
+```bash
+docker compose exec postgres psql -U skintrack -d skintrack \
+  -c 'SELECT product_id, brand, name FROM raw.products ORDER BY product_id;'
+```
+
+Replace `1` with that ID and replace the example text with the label's ingredient list:
+
+```bash
+docker compose exec -T postgres psql -U skintrack -d skintrack -v ON_ERROR_STOP=1 \
+  -v product_id=1 -v ingredients='Aqua, Glycerin' < sql/record_ingredients.sql
+```
+
+The saved row records `manual` as its source. Submitting the same list again
+returns the existing lookup ID. Entering a different list saves a new row and
+preserves the previous entry.
+
+### Look up ingredients by barcode
+
+With PostgreSQL running, install `requirements-dev.txt` in your virtual environment.
+When adding a product in `psql`, include the barcode from its package and return its ID:
+
+```sql
+INSERT INTO raw.products (brand, name, barcode)
+VALUES ('Your brand', 'Your product', '0123456789012')
+RETURNING product_id;
+```
+
+Replace the example values with the actual product details. Use the returned ID here:
+
+```bash
+python scripts/lookup_ingredients.py 1
+```
+
+SkinTrack queries [Open Beauty Facts](https://world.openbeautyfacts.org/) and saves
+the source URL and response. Subsequent runs reuse a successful result for the
+same barcode. If no ingredient list is available, you can enter the label manually.
+
+If you don't know the barcode, search by brand or product name first:
+
+```bash
+python scripts/lookup_ingredients.py --search "Dove Original"
+```
+
+Search shows up to ten catalog candidates without saving anything. Compare the
+brand, product name and size with your package before using a candidate's barcode
+in the product insert above. If you can't confirm a match, use manual label entry.
+
 ## Layout
 
 ```
